@@ -5,6 +5,10 @@
 :root {
     --font-heading: "Outfit", system-ui, sans-serif;
     --font-body: "Manrope", system-ui, sans-serif;
+    --font-menu: "Manrope", system-ui, sans-serif;
+    --stmp-primary: #0E7A3A;
+    --stmp-secondary: #F2D400;
+    --stmp-page-bg: #F7F8F5;
 }
 
 body {
@@ -12,7 +16,22 @@ body {
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background-color: var(--stmp-page-bg);
 }
+
+.dark body { background-color: hsl(var(--background)); }
+
+/* Header + Nav utilisent la police menu */
+[data-testid="site-header"], [data-testid="site-header"] a, [data-testid="site-header"] button { font-family: var(--font-menu); }
+
+/* Overrides ciblés pour appliquer les couleurs custom aux classes Tailwind arbitraires */
+.bg-\[\#0E7A3A\] { background-color: var(--stmp-primary) !important; }
+.hover\:bg-\[\#0b632f\]:hover { background-color: var(--stmp-primary) !important; filter: brightness(0.9); }
+.text-\[\#0E7A3A\] { color: var(--stmp-primary) !important; }
+.border-\[\#0E7A3A\] { border-color: var(--stmp-primary) !important; }
+.bg-\[\#F2D400\] { background-color: var(--stmp-secondary) !important; }
+.hover\:bg-\[\#d9be00\]:hover { background-color: var(--stmp-secondary) !important; filter: brightness(0.92); }
+.text-\[\#F2D400\] { color: var(--stmp-secondary) !important; }
 
 h1, h2, h3, h4, h5, .font-heading {
     font-family: var(--font-heading);

@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import ScrollToTop from "@/components/ScrollToTop";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import ThemeProvider from "@/components/ThemeProvider";
 
 import PublicLayout from "@/components/PublicLayout";
 import Home from "@/pages/Home";
@@ -43,6 +44,7 @@ import AdminSocials from "@/pages/admin/AdminSocials";
 import AdminActivities from "@/pages/admin/AdminActivities";
 import AdminHome from "@/pages/admin/AdminHome";
 import AdminAppearance from "@/pages/admin/AdminAppearance";
+import AdminTheme from "@/pages/admin/AdminTheme";
 import ActivityEditor from "@/pages/admin/ActivityEditor";
 
 function App() {
@@ -52,6 +54,7 @@ function App() {
         <AuthProvider>
           <BrowserRouter>
             <ScrollToTop />
+            <ThemeProvider>
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<Home />} />
@@ -92,6 +95,7 @@ function App() {
                 <Route path="activites/:id" element={<ActivityEditor />} />
                 <Route path="accueil" element={<AdminHome />} />
                 <Route path="apparence" element={<AdminAppearance />} />
+                <Route path="theme" element={<AdminTheme />} />
                 <Route path="produits" element={<AdminProducts />} />
                 <Route path="categories" element={<AdminCategories />} />
                 <Route path="articles" element={<AdminArticles />} />
@@ -103,6 +107,7 @@ function App() {
                 <Route path="newsletter" element={<AdminNewsletter />} />
               </Route>
             </Routes>
+            </ThemeProvider>
             <Toaster position="top-right" richColors closeButton />
           </BrowserRouter>
         </AuthProvider>

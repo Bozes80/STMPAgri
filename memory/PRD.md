@@ -149,3 +149,10 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - P2 : Gestion / suppression des fichiers uploadés (endpoint admin de nettoyage, garbage-collect des orphelins). Upload/Download : FAIT.
 - P2 : Remplacer les coordonnées de démonstration par les vraies (tél, WhatsApp, adresse, réseaux sociaux, Google Maps).
 - P3 : Optimisation SEO avancée (sitemap, meta par page, données structurées).
+
+## Personnalisation visuelle globale — juil. 2026
+- Extension de `site_settings.theme` : `{primary_color, secondary_color, background_color, font_menu, font_headings, font_body}` avec whitelist de 7 polices Google Fonts (Outfit, Manrope, Inter, Playfair Display, Space Grotesk, DM Sans, Fraunces).
+- Nouveau `ThemeProvider` — CSS vars sur `documentElement` + injection dynamique de `<link>` Google Fonts.
+- CSS overrides ciblés sur classes Tailwind arbitraires — modifs appliquées à TOUS les composants sans refactoring.
+- Nouvelle page admin `/admin/theme` (icône Wand2) : 3 ColorField + 3 FontField avec preview live + bouton Réinitialiser.
+- Testé : 6/6 pytest + 159/159 régression + 10/10 flux frontend E2E.

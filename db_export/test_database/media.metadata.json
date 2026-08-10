@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"section":{"$numberInt":"1"},"created_at":{"$numberInt":"-1"}},"name":"section_1_created_at_-1"},{"v":{"$numberInt":"2"},"key":{"url":{"$numberInt":"1"}},"name":"url_1"}],"uuid":"83f36dc8429347ab94a9a7daf71d0040","collectionName":"media","type":"collection"}

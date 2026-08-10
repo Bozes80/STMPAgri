@@ -557,7 +557,16 @@ DEFAULT_SETTINGS = {
         "email": "contact@stmpagri.ci",
         "hours": "Lun–Ven : 08h–18h",
     },
+    "theme": {
+        "primary_color": "#0E7A3A",
+        "secondary_color": "#F2D400",
+        "background_color": "#F7F8F5",
+        "font_menu": "Manrope",
+        "font_headings": "Outfit",
+        "font_body": "Manrope",
+    },
 }
+_ALLOWED_FONTS = {"Outfit", "Manrope", "Inter", "Playfair Display", "Space Grotesk", "DM Sans", "Fraunces"}
 
 def _color_valid(c: str) -> bool:
     if not c:
@@ -572,16 +581,17 @@ async def get_site_settings_public():
     return {
         "header": {**DEFAULT_SETTINGS["header"], **(doc.get("header") or {})},
         "footer": {**DEFAULT_SETTINGS["footer"], **(doc.get("footer") or {})},
+        "theme":  {**DEFAULT_SETTINGS["theme"],  **(doc.get("theme")  or {})},
     }
 
 @api_router.patch("/admin/site-settings")
 async def update_site_settings(body: dict, user: dict = Depends(get_current_user)):
-    """Met à jour partiellement les paramètres Header/Footer.
-    Body: {header?: {...}, footer?: {...}}"""
+    """Met à jour partiellement les paramètres Header/Footer/Theme."""
     current = await db.site_settings.find_one({"_id": "singleton"}) or {}
     merged = {
         "header": {**DEFAULT_SETTINGS["header"], **(current.get("header") or {})},
         "footer": {**DEFAULT_SETTINGS["footer"], **(current.get("footer") or {})},
+        "theme":  {**DEFAULT_SETTINGS["theme"],  **(current.get("theme")  or {})},
     }
     if "header" in body and isinstance(body["header"], dict):
         for k in ("logo_url", "background_image", "background_color"):
@@ -599,6 +609,19 @@ async def update_site_settings(body: dict, user: dict = Depends(get_current_user
                 if k == "background_color" and not _color_valid(v):
                     raise HTTPException(status_code=400, detail=f"Couleur invalide : {v}")
                 merged["footer"][k] = v
+    if "theme" in body and isinstance(body["theme"], dict):
+        for k in ("primary_color", "secondary_color", "background_color"):
+            if k in body["theme"]:
+                v = str(body["theme"][k] or "")
+                if not _color_valid(v):
+                    raise HTTPException(status_code=400, detail=f"Couleur invalide : {v}")
+                merged["theme"][k] = v or DEFAULT_SETTINGS["theme"][k]
+        for k in ("font_menu", "font_headings", "font_body"):
+            if k in body["theme"]:
+                v = str(body["theme"][k] or "")
+                if v and v not in _ALLOWED_FONTS:
+                    raise HTTPException(status_code=400, detail=f"Police non autorisée : {v}")
+                merged["theme"][k] = v or DEFAULT_SETTINGS["theme"][k]
     merged["updated_at"] = now_iso()
     await db.site_settings.update_one({"_id": "singleton"}, {"$set": merged}, upsert=True)
     merged.pop("_id", None)
