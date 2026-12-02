@@ -62,9 +62,9 @@ export default function Footer() {
 
         <div>
           <h4 className="font-heading font-semibold text-white mb-5">Navigation</h4>
-          <ul className="space-y-3 text-sm" data-testid="footer-nav">
+          <ul className="columns-2 gap-x-6 text-sm" data-testid="footer-nav">
             {footerItems.filter((l) => !l.parent_id).map((l) => (
-              <li key={l.id}>
+              <li key={l.id} className="mb-3 break-inside-avoid">
                 {/^https?:\/\//i.test(l.url || "") ? (
                   <a href={l.url} target={l.target || "_self"} rel="noreferrer"
                     className="hover:text-[#A8D45A] transition-colors">{l.label}</a>
