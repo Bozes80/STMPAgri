@@ -11,7 +11,7 @@ function Column({ col, rows, children }) {
     <div
       ref={setNodeRef}
       data-testid={`menu-footer-column-${col}`}
-      className={`rounded-lg border border-dashed p-3 min-h-[120px] transition-colors ${isOver ? "border-[#0E7A3A] bg-[#0E7A3A]/5" : "border-border"}`}
+      className={`min-w-0 rounded-lg border border-dashed p-3 min-h-[120px] transition-colors ${isOver ? "border-[#0E7A3A] bg-[#0E7A3A]/5" : "border-border"}`}
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
         Colonne {col} <span className="font-normal normal-case">· {rows.length} élément{rows.length > 1 ? "s" : ""}</span>
@@ -81,6 +81,7 @@ export default function FooterColumnsBoard({ items, onChange, onEdit, onDelete, 
                 onToggle={onToggle}
                 onMoveColumn={() => move(item.id, col === 1 ? 2 : 1)}
                 moveLabel={`Déplacer vers la colonne ${col === 1 ? 2 : 1}`}
+                moveShort={`Col. ${col === 1 ? 2 : 1}`}
                 moveDirection={col === 1 ? "right" : "left"}
               />
             ))}

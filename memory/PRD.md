@@ -171,3 +171,4 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - Admin > Menus > pied de page : `FooterColumnsBoard` (2 colonnes, glisser-déposer entre colonnes, flèche de déplacement, œil afficher/masquer). L'œil est aussi disponible dans le menu principal.
 - Footer public : 2 colonnes selon `column` (`lib/footerColumns.js`).
 - Vérifié en UI (flèche, glisser-déposer, masquer, enregistrement, rendu public) ; pytest existant OK. Pas de test pytest dédié.
+- Correctif : poignée de glisser-déposer utilisable au doigt (`touch-none`), bouton explicite « → Col. 2 / ← Col. 1 », colonnes sans débordement sur mobile.

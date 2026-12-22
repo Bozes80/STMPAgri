@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
  * Rendue à sa profondeur (`depth`) via un padding gauche.
  */
 export default function SortableMenuItem({
-  item, depth = 0, onEdit, onDelete, onToggle, onMoveColumn, moveLabel, moveDirection,
+  item, depth = 0, onEdit, onDelete, onToggle, onMoveColumn, moveLabel, moveShort, moveDirection,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
@@ -36,7 +36,7 @@ export default function SortableMenuItem({
         type="button"
         {...attributes}
         {...listeners}
-        className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1"
+        className="touch-none cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1"
         title="Déplacer"
       >
         <GripVertical className="h-4 w-4" />
@@ -45,8 +45,8 @@ export default function SortableMenuItem({
       {depth > 0 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
 
       <div className={`flex-1 min-w-0 ${hidden ? "opacity-50" : ""}`}>
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-sm truncate">{item.label}</span>
+        <div className="flex items-center gap-x-2 flex-wrap">
+          <span className="font-medium text-sm break-words sm:truncate">{item.label}</span>
           {hidden && <Badge variant="secondary" className="text-[10px] py-0 h-4" data-testid={`menu-item-hidden-badge-${item.id}`}>Masqué</Badge>}
           {item.target === "_blank" && <Badge variant="secondary" className="text-[10px] py-0 h-4">Nouvel onglet</Badge>}
           {isExternal && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
@@ -62,9 +62,9 @@ export default function SortableMenuItem({
           </Button>
         )}
         {onMoveColumn && (
-          <Button variant="ghost" size="icon" onClick={onMoveColumn}
-            title={moveLabel} data-testid={`menu-item-move-${item.id}`}>
-            <MoveIcon className="h-3.5 w-3.5" />
+          <Button variant="outline" size="sm" onClick={onMoveColumn} className="h-8 px-2 text-xs gap-1"
+            title={moveLabel} aria-label={moveLabel} data-testid={`menu-item-move-${item.id}`}>
+            <MoveIcon className="h-3.5 w-3.5" /> {moveShort}
           </Button>
         )}
         <Button variant="ghost" size="icon" onClick={() => onEdit(item)} data-testid={`menu-item-edit-${item.id}`}>
