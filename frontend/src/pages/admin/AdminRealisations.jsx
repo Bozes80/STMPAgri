@@ -9,7 +9,9 @@ export default function AdminRealisations() {
       title="Réalisations"
       description="Mettez en avant vos projets et opérations réussies."
       queryKey={["admin-realisations"]}
-      listUrl="/realisations"
+      listUrl="/admin/realisations"
+      hideable
+      extraQueryKeys={[["realisations"]]}
       mutateUrl="/admin/realisations"
       emptyItem={{ title: "", category: "logistique", description: "", image: "", location: "", year: "", order: 0 }}
       fields={[

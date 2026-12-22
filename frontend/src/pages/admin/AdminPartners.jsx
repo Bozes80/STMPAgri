@@ -8,7 +8,9 @@ export default function AdminPartners() {
       title="Partenaires"
       description="Gérez les partenaires affichés dans le carrousel."
       queryKey={["admin-partners"]}
-      listUrl="/partners"
+      listUrl="/admin/partners"
+      hideable
+      extraQueryKeys={[["partners"]]}
       mutateUrl="/admin/partners"
       emptyItem={{ name: "", type: "partenaire", logo: "", order: 0 }}
       fields={[

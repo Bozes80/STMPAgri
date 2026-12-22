@@ -8,7 +8,9 @@ export default function AdminCategories() {
       title="Catégories de produits"
       description="Créez, modifiez et organisez les catégories du catalogue."
       queryKey={["admin-categories"]}
-      listUrl="/categories"
+      listUrl="/admin/categories"
+      hideable
+      extraQueryKeys={[["categories"], ["products"]]}
       mutateUrl="/admin/categories"
       emptyItem={{ name: "", value: "", description: "", order: 0 }}
       fields={[

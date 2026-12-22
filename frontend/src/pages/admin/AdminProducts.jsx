@@ -1,11 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import CrudManager from "@/components/admin/CrudManager";
 import { resolveImageUrl } from "@/lib/media";
-import { useCategories } from "@/hooks/useCategories";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
 
 export default function AdminProducts() {
-  const { categories } = useCategories();
-  const options = categories.map((c) => ({ value: c.value, label: c.name }));
+  // Liste admin : inclut les catégories masquées pour garder leur libellé.
+  const { data: categories = [] } = useQuery({
+    queryKey: ["admin-categories"],
+    queryFn: async () => (await api.get("/admin/categories")).data,
+  });
+  const options = categories.map((c) => ({ value: c.value, label: c.is_active === false ? `${c.name} (masquée)` : c.name }));
   const catLabel = (v) => options.find((o) => o.value === v)?.label || v;
   const defaultCat = options[0]?.value || "engrais";
 
@@ -15,7 +20,9 @@ export default function AdminProducts() {
       title="Produits"
       description="Gérez votre catalogue d'intrants et d'équipements agricoles."
       queryKey={["admin-products"]}
-      listUrl="/products"
+      listUrl="/admin/products"
+      hideable
+      extraQueryKeys={[["products"]]}
       mutateUrl="/admin/products"
       emptyItem={{
         name: "", category: defaultCat, subcategory: "", description: "",

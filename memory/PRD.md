@@ -156,3 +156,11 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - CSS overrides ciblés sur classes Tailwind arbitraires — modifs appliquées à TOUS les composants sans refactoring.
 - Nouvelle page admin `/admin/theme` (icône Wand2) : 3 ColorField + 3 FontField avec preview live + bouton Réinitialiser.
 - Testé : 6/6 pytest + 159/159 régression + 10/10 flux frontend E2E.
+
+## Décembre 2026 — Masquer/Afficher (produits, catégories, partenaires, réalisations)
+- Champ `is_active` (défaut True) sur products, categories, partners, realisations.
+- Admin : `GET /api/admin/{products|categories|partners|realisations}` (liste complète) et `PATCH /api/admin/{collection}/{id}/visibility` `{is_active: bool}`.
+- Public : les éléments masqués sont exclus des listes, de la recherche et du détail produit (404). Masquer une catégorie masque aussi ses produits côté public.
+- `CrudManager` : prop `hideable` (bouton œil + badge « Masqué »), `extraQueryKeys` pour rafraîchir le site public.
+- Footer : menu Navigation sur 2 colonnes.
+- Tests : pytest 158 passed ; bascule vérifiée par curl (4 collections) et en UI sur Partenaires. Pas de test pytest dédié à la visibilité (à ajouter).

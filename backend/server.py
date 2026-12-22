@@ -108,6 +108,7 @@ class LoginInput(BaseModel):
 class Product(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=new_id)
+    is_active: bool = True
     name: str
     category: str            # engrais | fertilisants | herbicides | insecticides | fongicides | equipements
     subcategory: Optional[str] = None
@@ -133,6 +134,7 @@ class ProductInput(BaseModel):
 class Category(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=new_id)
+    is_active: bool = True
     name: str
     value: str  # slug utilisé sur products.category
     description: Optional[str] = ""
@@ -254,6 +256,7 @@ class ArticleInput(BaseModel):
 class Realisation(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=new_id)
+    is_active: bool = True
     title: str
     description: str = ""
     category: str = "logistique"
@@ -275,6 +278,7 @@ class RealisationInput(BaseModel):
 class Partner(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=new_id)
+    is_active: bool = True
     name: str
     logo: str = ""
     type: str = "partenaire"
@@ -407,11 +411,21 @@ async def logout(response: Response):
     return {"message": "Déconnecté"}
 
 # ------------------------------------------------------------------ Public content routes
+# Un élément est visible tant que is_active n'est pas explicitement False (rétro-compatible).
+VISIBLE = {"is_active": {"$ne": False}}
+
+async def _hidden_category_values() -> list:
+    docs = await db.categories.find({"is_active": False}, {"_id": 0, "value": 1}).to_list(500)
+    return [d["value"] for d in docs]
+
 @api_router.get("/products", response_model=List[Product])
 async def list_products(category: Optional[str] = None, search: Optional[str] = None):
-    q: dict = {}
+    q: dict = {**VISIBLE}
+    hidden_cats = await _hidden_category_values()
+    if hidden_cats:
+        q["category"] = {"$nin": hidden_cats}
     if category and category != "all":
-        q["category"] = category
+        q["category"] = "__none__" if category in hidden_cats else category
     if search:
         q["$or"] = [{"name": {"$regex": search, "$options": "i"}},
                     {"description": {"$regex": search, "$options": "i"}}]
@@ -420,15 +434,15 @@ async def list_products(category: Optional[str] = None, search: Optional[str] = 
 
 @api_router.get("/products/{product_id}", response_model=Product)
 async def get_product(product_id: str):
-    doc = await db.products.find_one({"id": product_id}, {"_id": 0})
-    if not doc:
+    doc = await db.products.find_one({"id": product_id, **VISIBLE}, {"_id": 0})
+    if not doc or doc.get("category") in await _hidden_category_values():
         raise HTTPException(status_code=404, detail="Produit introuvable")
     return doc
 
 # ------------------------------------------------------------------ Categories (public)
 @api_router.get("/categories", response_model=List[Category])
 async def list_categories():
-    return await db.categories.find({}, {"_id": 0}).sort([("order", 1), ("name", 1)]).to_list(500)
+    return await db.categories.find(VISIBLE, {"_id": 0}).sort([("order", 1), ("name", 1)]).to_list(500)
 
 @api_router.get("/articles", response_model=List[Article])
 async def list_articles(category: Optional[str] = None):
@@ -447,11 +461,11 @@ async def get_article(slug: str):
 
 @api_router.get("/realisations", response_model=List[Realisation])
 async def list_realisations():
-    return await db.realisations.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+    return await db.realisations.find(VISIBLE, {"_id": 0}).sort("order", 1).to_list(200)
 
 @api_router.get("/partners", response_model=List[Partner])
 async def list_partners():
-    return await db.partners.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+    return await db.partners.find(VISIBLE, {"_id": 0}).sort("order", 1).to_list(200)
 
 @api_router.get("/certifications", response_model=List[Certification])
 async def list_certifications():
@@ -463,7 +477,8 @@ async def global_search(q: str = ""):
         return {"products": [], "articles": []}
     rx = {"$regex": q, "$options": "i"}
     products = await db.products.find(
-        {"$or": [{"name": rx}, {"description": rx}]}, {"_id": 0}).to_list(20)
+        {**VISIBLE, "category": {"$nin": await _hidden_category_values()},
+         "$or": [{"name": rx}, {"description": rx}]}, {"_id": 0}).to_list(20)
     articles = await db.articles.find(
         {"published": True, "$or": [{"title": rx}, {"excerpt": rx}]}, {"_id": 0}).to_list(20)
     return {"products": products, "articles": articles}
@@ -951,6 +966,37 @@ async def admin_overview(user: dict = Depends(get_current_user)):
         "quotes_new": await db.quotes.count_documents({"status": "nouveau"}),
         "newsletter": await db.newsletter.count_documents({}),
     }
+
+# ------------------------------------------------------------------ Admin - Listes complètes + masquer/afficher
+HIDEABLE = {
+    "products": [("order", 1)],
+    "categories": [("order", 1), ("name", 1)],
+    "partners": [("order", 1)],
+    "realisations": [("order", 1)],
+}
+
+def _register_hideable(collection: str, sort: list):
+    # Routes explicites (pas de paramètre de chemin) pour ne pas masquer /admin/pages, /admin/menus…
+    async def list_all(user: dict = Depends(get_current_user)):
+        docs = await db[collection].find({}, {"_id": 0}).sort(sort).to_list(500)
+        for d in docs:
+            d.setdefault("is_active", True)
+        return docs
+
+    async def set_visibility(item_id: str, body: dict, user: dict = Depends(get_current_user)):
+        if not isinstance(body.get("is_active"), bool):
+            raise HTTPException(status_code=400, detail="is_active (booléen) requis")
+        res = await db[collection].find_one_and_update(
+            {"id": item_id}, {"$set": {"is_active": body["is_active"]}}, return_document=True)
+        if not res:
+            raise HTTPException(status_code=404, detail="Élément introuvable")
+        return clean(res)
+
+    api_router.add_api_route(f"/admin/{collection}", list_all, methods=["GET"])
+    api_router.add_api_route(f"/admin/{collection}/{{item_id}}/visibility", set_visibility, methods=["PATCH"])
+
+for _coll, _sort in HIDEABLE.items():
+    _register_hideable(_coll, _sort)
 
 # ------------------------------------------------------------------ Admin - Products
 @api_router.post("/admin/products", response_model=Product)

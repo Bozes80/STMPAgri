@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Loader2, Upload, ExternalLink, LibraryBig } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Upload, ExternalLink, LibraryBig, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -163,7 +164,7 @@ function ImageField({ value, onChange, name, placeholder, testid }) {
 }
 
 export default function CrudManager({
-  title, description, queryKey, listUrl, mutateUrl, fields, columns, emptyItem, testid,
+  title, description, queryKey, listUrl, mutateUrl, fields, columns, emptyItem, testid, hideable = false, extraQueryKeys = [],
 }) {
   const qc = useQueryClient();
   const { data = [], isLoading } = useQuery({
@@ -218,6 +219,18 @@ export default function CrudManager({
     }
   };
 
+  const toggleVisibility = async (item) => {
+    const next = item.is_active === false;
+    try {
+      await api.patch(`${mutateUrl}/${item.id}/visibility`, { is_active: next });
+      toast.success(next ? "Élément affiché sur le site." : "Élément masqué du site.");
+      qc.invalidateQueries({ queryKey });
+      extraQueryKeys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    }
+  };
+
   const remove = async (item) => {
     if (!window.confirm("Confirmer la suppression de cet élément ?")) return;
     try {
@@ -263,9 +276,21 @@ export default function CrudManager({
                 {data.map((item) => (
                   <TableRow key={item.id} data-testid={`${testid}-row-${item.id}`}>
                     {columns.map((c) => (
-                      <TableCell key={c.header}>{c.render(item)}</TableCell>
+                      <TableCell key={c.header} className={item.is_active === false ? "opacity-50" : ""}>{c.render(item)}</TableCell>
                     ))}
                     <TableCell className="text-right whitespace-nowrap">
+                      {hideable && item.is_active === false && (
+                        <Badge variant="secondary" className="mr-2 text-[10px] py-0 h-4" data-testid={`${testid}-hidden-badge-${item.id}`}>Masqué</Badge>
+                      )}
+                      {hideable && (
+                        <Button size="icon" variant="ghost" onClick={() => toggleVisibility(item)}
+                          title={item.is_active === false ? "Afficher" : "Masquer"}
+                          data-testid={`${testid}-toggle-${item.id}`}>
+                          {item.is_active === false
+                            ? <EyeOff className="h-4 w-4 text-muted-foreground" />
+                            : <Eye className="h-4 w-4 text-[#0E7A3A]" />}
+                        </Button>
+                      )}
                       <Button size="icon" variant="ghost" onClick={() => openEdit(item)} data-testid={`${testid}-edit-${item.id}`}>
                         <Pencil className="h-4 w-4" />
                       </Button>
