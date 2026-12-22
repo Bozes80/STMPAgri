@@ -1103,6 +1103,30 @@ async def _ensure_unique_slug(base: str, ignore_id: Optional[str] = None) -> str
         slug = f"{slug}-{new_id()[:6]}"
     return slug
 
+async def _add_page_to_main_menu(page: dict):
+    """Ajoute une page publiée à la fin du menu principal si elle n'y figure pas déjà."""
+    url = f"/p/{page['slug']}"
+    menu = await db.menus.find_one({"location": "main"}, {"_id": 0})
+    items = (menu or {}).get("items") or []
+    if any(i.get("url") == url for i in items):
+        return
+    roots = [i.get("order", 0) for i in items if not i.get("parent_id")]
+    item = MenuItem(label=page["title"], url=url, order=(max(roots) + 1) if roots else 0).model_dump()
+    await db.menus.update_one(
+        {"location": "main"},
+        {"$push": {"items": item}, "$set": {"updated_at": now_iso()},
+         "$setOnInsert": {"id": new_id(), "name": "Menu principal"}},
+        upsert=True)
+
+async def _remove_pages_from_menus(slugs: list):
+    """Retire des menus les liens vers des pages supprimées (et rattache leurs sous-éléments à la racine)."""
+    urls = {f"/p/{s}" for s in slugs}
+    async for menu in db.menus.find({"items.url": {"$in": list(urls)}}, {"_id": 0}):
+        gone = {i["id"] for i in menu["items"] if i.get("url") in urls}
+        items = [{**i, "parent_id": None if i.get("parent_id") in gone else i.get("parent_id")}
+                 for i in menu["items"] if i["id"] not in gone]
+        await db.menus.update_one({"location": menu["location"]}, {"$set": {"items": items, "updated_at": now_iso()}})
+
 @api_router.get("/admin/pages")
 async def admin_list_pages(user: dict = Depends(get_current_user)):
     return await db.pages.find({}, {"_id": 0}).sort([("updated_at", -1)]).to_list(1000)
@@ -1124,6 +1148,8 @@ async def create_page(payload: PageInput, user: dict = Depends(get_current_user)
     page = Page(**data)
     doc = page.model_dump()
     await db.pages.insert_one(doc)
+    if page.status == "published":
+        await _add_page_to_main_menu(doc)
     return page
 
 @api_router.put("/admin/pages/{page_id}", response_model=Page)
@@ -1145,13 +1171,22 @@ async def update_page(page_id: str, payload: PageInput, user: dict = Depends(get
     data["author_email"] = existing.get("author_email") or user["email"]
     res = await db.pages.find_one_and_update(
         {"id": page_id}, {"$set": data}, return_document=True)
+    if data["slug"] != existing.get("slug"):
+        # Le lien du menu suit le changement d'adresse de la page
+        await db.menus.update_many(
+            {}, {"$set": {"items.$[it].url": f"/p/{data['slug']}"}},
+            array_filters=[{"it.url": f"/p/{existing.get('slug')}"}])
+    if data["status"] == "published" and existing.get("status") != "published":
+        await _add_page_to_main_menu(res)
     return _clean_page(res)
 
 @api_router.delete("/admin/pages/{page_id}")
 async def delete_page(page_id: str, user: dict = Depends(get_current_user)):
+    page = await db.pages.find_one({"id": page_id}, {"_id": 0, "slug": 1})
     r = await db.pages.delete_one({"id": page_id})
     if r.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Page introuvable")
+    await _remove_pages_from_menus([page["slug"]])
     return {"message": "Page supprimée"}
 
 @api_router.post("/admin/pages/{page_id}/status")
@@ -1164,16 +1199,20 @@ async def set_page_status(page_id: str, status: str, user: dict = Depends(get_cu
         if not (existing or {}).get("published_at"):
             updates["published_at"] = now_iso()
     res = await db.pages.find_one_and_update(
-        {"id": page_id}, {"$set": updates}, return_document=True)
+        {"id": page_id}, {"$set": updates}, return_document=False)
     if not res:
         raise HTTPException(status_code=404, detail="Page introuvable")
-    return _clean_page(res)
+    if status == "published" and res.get("status") != "published":
+        await _add_page_to_main_menu(res)
+    return _clean_page({**res, **updates})
 
 @api_router.post("/admin/pages/bulk-delete")
 async def bulk_delete_pages(payload: BulkIdsInput, user: dict = Depends(get_current_user)):
     if not payload.ids:
         return {"deleted": 0}
+    slugs = [p["slug"] async for p in db.pages.find({"id": {"$in": payload.ids}}, {"_id": 0, "slug": 1})]
     r = await db.pages.delete_many({"id": {"$in": payload.ids}})
+    await _remove_pages_from_menus(slugs)
     # Détacher les enfants orphelins (parent_id → null)
     await db.pages.update_many({"parent_id": {"$in": payload.ids}}, {"$set": {"parent_id": None}})
     return {"deleted": r.deleted_count}
@@ -1198,6 +1237,12 @@ async def get_menu_public(location: str):
     # Retire les éléments masqués ainsi que leurs descendants
     items = doc.get("items") or []
     hidden = {i["id"] for i in items if i.get("is_visible") is False}
+    # Masque aussi les liens vers des pages non publiées (brouillon / archivée)
+    page_slugs = [i["url"][3:] for i in items if (i.get("url") or "").startswith("/p/")]
+    if page_slugs:
+        live = {p["slug"] async for p in db.pages.find(
+            {"slug": {"$in": page_slugs}, "status": "published"}, {"_id": 0, "slug": 1})}
+        hidden |= {i["id"] for i in items if (i.get("url") or "").startswith("/p/") and i["url"][3:] not in live}
     grew = True
     while grew:
         children = {i["id"] for i in items if i.get("parent_id") in hidden} - hidden

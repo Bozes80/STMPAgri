@@ -44,10 +44,15 @@ function NavLink({ to, label, target }) {
   );
 }
 
+// Au-delà de 7 rubriques, les suivantes sont rangées dans « Plus » pour ne pas surcharger l'en-tête.
+const MAX_INLINE_NAV = 7;
+
 function DesktopNav({ tree }) {
+  const inline = tree.slice(0, MAX_INLINE_NAV);
+  const overflow = tree.slice(MAX_INLINE_NAV);
   return (
     <nav className="hidden lg:flex items-center gap-1" data-testid="main-nav">
-      {tree.map((item) => (
+      {inline.map((item) => (
         item.children?.length ? (
           <DropdownMenu key={item.id}>
             <DropdownMenuTrigger asChild>
@@ -101,6 +106,18 @@ function DesktopNav({ tree }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
+          {overflow.map((item) => (
+            <DropdownMenuItem key={item.id} asChild>
+              {isExternal(item.url) ? (
+                <a href={item.url} target={item.target || "_self"} rel="noreferrer"
+                  data-testid={`nav-plus-${toTestId(item.label)}`} className="cursor-pointer">{item.label}</a>
+              ) : (
+                <Link to={item.url || "/"} target={item.target || "_self"}
+                  data-testid={`nav-plus-${toTestId(item.label)}`} className="cursor-pointer">{item.label}</Link>
+              )}
+            </DropdownMenuItem>
+          ))}
+          {overflow.length > 0 && <DropdownMenuSeparator />}
           {NAV_LINKS_SECONDARY.map((l) => (
             <DropdownMenuItem key={l.to} asChild>
               <Link to={l.to} data-testid={`nav-plus-${toTestId(l.label)}`} className="cursor-pointer">
