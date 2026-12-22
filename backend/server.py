@@ -207,6 +207,8 @@ class MenuItem(BaseModel):
     icon: Optional[str] = ""
     parent_id: Optional[str] = None   # référence un autre MenuItem.id du même menu
     order: int = 0
+    is_visible: bool = True
+    column: Optional[int] = None      # 1 | 2 (menu pied de page) ; None = répartition automatique
 
 class Menu(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -1193,6 +1195,15 @@ async def get_menu_public(location: str):
     if not doc:
         # Retourne un menu vide plutôt qu'une 404 côté public (fallback front)
         return Menu(location=location, name=location.capitalize(), items=[]).model_dump()
+    # Retire les éléments masqués ainsi que leurs descendants
+    items = doc.get("items") or []
+    hidden = {i["id"] for i in items if i.get("is_visible") is False}
+    grew = True
+    while grew:
+        children = {i["id"] for i in items if i.get("parent_id") in hidden} - hidden
+        grew = bool(children)
+        hidden |= children
+    doc["items"] = [i for i in items if i["id"] not in hidden]
     return doc
 
 # ------------------------------------------------------------------ Menus (admin)
@@ -1217,6 +1228,8 @@ async def admin_upsert_menu(location: str, payload: MenuInput, user: dict = Depe
             it["id"] = new_id()
         if it.get("order") is None:
             it["order"] = i
+        if it.get("column") not in (1, 2):
+            it["column"] = None
     existing = await db.menus.find_one({"location": location}, {"_id": 0})
     doc = {
         "id": (existing or {}).get("id", new_id()),

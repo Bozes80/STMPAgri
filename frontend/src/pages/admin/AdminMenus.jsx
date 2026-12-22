@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import api, { formatApiError } from "@/lib/api";
 import SortableMenuItem from "@/components/admin/SortableMenuItem";
 import MenuItemDialog from "@/components/admin/MenuItemDialog";
+import FooterColumnsBoard from "@/components/admin/FooterColumnsBoard";
 
 const LOCATIONS = [
   { key: "main",   label: "Menu principal", description: "Menu supérieur du site." },
@@ -108,6 +109,10 @@ function MenuTab({ location }) {
       x.parent_id === it.id ? { ...x, parent_id: null } : x));
     setDirty(true);
   };
+  const toggle = (it) => {
+    setItems((prev) => prev.map((x) => x.id === it.id ? { ...x, is_visible: x.is_visible === false } : x));
+    setDirty(true);
+  };
   const saveItem = (data) => {
     if (editing?.id) {
       setItems((prev) => prev.map((x) => x.id === editing.id ? { ...x, ...data } : x));
@@ -146,9 +151,19 @@ function MenuTab({ location }) {
 
       <Card className="p-4 border-border">
         <p className="text-xs text-muted-foreground mb-3">
-          Faites glisser un élément par sa poignée pour le réordonner. Utilisez le champ « Parent » lors de l'édition pour créer une hiérarchie.
+          {location === "footer"
+            ? "Faites glisser un élément par sa poignée pour le réordonner ou le changer de colonne (ou utilisez la flèche). L'œil permet d'afficher ou de masquer un élément sur le site."
+            : "Faites glisser un élément par sa poignée pour le réordonner. Utilisez le champ « Parent » lors de l'édition pour créer une hiérarchie. L'œil permet d'afficher ou de masquer un élément sur le site."}
         </p>
-        {flat.length === 0 ? (
+        {location === "footer" && items.length > 0 ? (
+          <FooterColumnsBoard
+            items={items}
+            onChange={(next) => { setItems(next); setDirty(true); }}
+            onEdit={openEdit}
+            onDelete={remove}
+            onToggle={toggle}
+          />
+        ) : flat.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground">
             Aucun élément. Cliquez sur « Ajouter un élément » pour commencer.
           </div>
@@ -157,7 +172,7 @@ function MenuTab({ location }) {
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
               <div className="space-y-1.5" data-testid={`menu-${location}-items`}>
                 {flat.map(({ item, depth }) => (
-                  <SortableMenuItem key={item.id} item={item} depth={depth} onEdit={openEdit} onDelete={remove} />
+                  <SortableMenuItem key={item.id} item={item} depth={depth} onEdit={openEdit} onDelete={remove} onToggle={toggle} />
                 ))}
               </div>
             </SortableContext>

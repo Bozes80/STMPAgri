@@ -7,6 +7,7 @@ import { useMenu } from "@/hooks/useMenu";
 import { useSocials } from "@/hooks/useSocials";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { resolveImageUrl } from "@/lib/media";
+import { splitFooterColumns } from "@/lib/footerColumns";
 
 export default function Footer() {
   const { items: footerItems } = useMenu("footer");
@@ -62,19 +63,23 @@ export default function Footer() {
 
         <div>
           <h4 className="font-heading font-semibold text-white mb-5">Navigation</h4>
-          <ul className="columns-2 gap-x-6 text-sm" data-testid="footer-nav">
-            {footerItems.filter((l) => !l.parent_id).map((l) => (
-              <li key={l.id} className="mb-3 break-inside-avoid">
-                {/^https?:\/\//i.test(l.url || "") ? (
-                  <a href={l.url} target={l.target || "_self"} rel="noreferrer"
-                    className="hover:text-[#A8D45A] transition-colors">{l.label}</a>
-                ) : (
-                  <Link to={l.url || "/"} target={l.target || "_self"}
-                    className="hover:text-[#A8D45A] transition-colors">{l.label}</Link>
-                )}
-              </li>
+          <div className="grid grid-cols-2 gap-x-6 text-sm" data-testid="footer-nav">
+            {splitFooterColumns(footerItems.filter((l) => !l.parent_id)).map((col, i) => (
+              <ul key={i} className="space-y-3" data-testid={`footer-nav-col-${i + 1}`}>
+                {col.map((l) => (
+                  <li key={l.id}>
+                    {/^https?:\/\//i.test(l.url || "") ? (
+                      <a href={l.url} target={l.target || "_self"} rel="noreferrer"
+                        className="hover:text-[#A8D45A] transition-colors">{l.label}</a>
+                    ) : (
+                      <Link to={l.url || "/"} target={l.target || "_self"}
+                        className="hover:text-[#A8D45A] transition-colors">{l.label}</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
             ))}
-          </ul>
+          </div>
         </div>
 
         <div>

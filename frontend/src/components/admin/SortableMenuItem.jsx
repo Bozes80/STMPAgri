@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Pencil, Trash2, GripVertical, ChevronRight, ExternalLink } from "lucide-react";
+import { Pencil, Trash2, GripVertical, ChevronRight, ExternalLink, Eye, EyeOff, ArrowRight, ArrowLeft } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
  * Ligne triable pour un item de menu. Utilise @dnd-kit/sortable.
  * Rendue à sa profondeur (`depth`) via un padding gauche.
  */
-export default function SortableMenuItem({ item, parent, depth = 0, onEdit, onDelete }) {
+export default function SortableMenuItem({
+  item, depth = 0, onEdit, onDelete, onToggle, onMoveColumn, moveLabel, moveDirection,
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
 
@@ -20,6 +21,8 @@ export default function SortableMenuItem({ item, parent, depth = 0, onEdit, onDe
     paddingLeft: 12 + depth * 24,
   };
 
+  const hidden = item.is_visible === false;
+  const MoveIcon = moveDirection === "left" ? ArrowLeft : ArrowRight;
   const isExternal = /^https?:\/\//i.test(item.url || "");
 
   return (
@@ -41,9 +44,10 @@ export default function SortableMenuItem({ item, parent, depth = 0, onEdit, onDe
 
       {depth > 0 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
 
-      <div className="flex-1 min-w-0">
+      <div className={`flex-1 min-w-0 ${hidden ? "opacity-50" : ""}`}>
         <div className="flex items-center gap-2">
           <span className="font-medium text-sm truncate">{item.label}</span>
+          {hidden && <Badge variant="secondary" className="text-[10px] py-0 h-4" data-testid={`menu-item-hidden-badge-${item.id}`}>Masqué</Badge>}
           {item.target === "_blank" && <Badge variant="secondary" className="text-[10px] py-0 h-4">Nouvel onglet</Badge>}
           {isExternal && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
         </div>
@@ -51,6 +55,18 @@ export default function SortableMenuItem({ item, parent, depth = 0, onEdit, onDe
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
+        {onToggle && (
+          <Button variant="ghost" size="icon" onClick={() => onToggle(item)}
+            title={hidden ? "Afficher" : "Masquer"} data-testid={`menu-item-toggle-${item.id}`}>
+            {hidden ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> : <Eye className="h-3.5 w-3.5 text-[#0E7A3A]" />}
+          </Button>
+        )}
+        {onMoveColumn && (
+          <Button variant="ghost" size="icon" onClick={onMoveColumn}
+            title={moveLabel} data-testid={`menu-item-move-${item.id}`}>
+            <MoveIcon className="h-3.5 w-3.5" />
+          </Button>
+        )}
         <Button variant="ghost" size="icon" onClick={() => onEdit(item)} data-testid={`menu-item-edit-${item.id}`}>
           <Pencil className="h-3.5 w-3.5" />
         </Button>

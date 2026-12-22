@@ -164,3 +164,10 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - `CrudManager` : prop `hideable` (bouton œil + badge « Masqué »), `extraQueryKeys` pour rafraîchir le site public.
 - Footer : menu Navigation sur 2 colonnes.
 - Tests : pytest 158 passed ; bascule vérifiée par curl (4 collections) et en UI sur Partenaires. Pas de test pytest dédié à la visibilité (à ajouter).
+
+## Décembre 2026 — Menu pied de page sur 2 colonnes (afficher / déplacer)
+- `MenuItem` : `is_visible` (défaut True) et `column` (1|2, None = répartition auto moitié/moitié).
+- `GET /api/menus/{location}` exclut les éléments masqués et leurs descendants.
+- Admin > Menus > pied de page : `FooterColumnsBoard` (2 colonnes, glisser-déposer entre colonnes, flèche de déplacement, œil afficher/masquer). L'œil est aussi disponible dans le menu principal.
+- Footer public : 2 colonnes selon `column` (`lib/footerColumns.js`).
+- Vérifié en UI (flèche, glisser-déposer, masquer, enregistrement, rendu public) ; pytest existant OK. Pas de test pytest dédié.
