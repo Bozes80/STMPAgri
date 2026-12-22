@@ -174,7 +174,7 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - Correctif : poignée de glisser-déposer utilisable au doigt (`touch-none`), bouton explicite « → Col. 2 / ← Col. 1 », colonnes sans débordement sur mobile.
 
 ## Décembre 2026 — Pages CMS ajoutées automatiquement au menu principal
-- À la publication d'une page (création, mise à jour ou changement de statut), un lien `/p/<slug>` est ajouté à la fin du menu principal s'il n'existe pas (`_add_page_to_main_menu`). Pas de ré-ajout si la page reste publiée.
+- À la publication d'une page (création, mise à jour ou changement de statut), un lien `/p/<slug>` est ajouté à la fin du menu principal et du menu pied de page (colonne la moins remplie) s'il n'existe pas (`_add_page_to_menus`). Pas de ré-ajout si la page reste publiée.
 - Changement de slug : le lien du menu suit. Suppression de page : lien retiré des menus. Page non publiée : lien masqué côté public (`GET /api/menus/{location}`), conservé dans l'admin.
 - « À propos de STMP Agri » et « Café » ajoutées au menu principal.
 - Header : 7 rubriques maximum en ligne, les suivantes dans le menu « Plus ».

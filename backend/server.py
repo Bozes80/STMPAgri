@@ -1103,20 +1103,36 @@ async def _ensure_unique_slug(base: str, ignore_id: Optional[str] = None) -> str
         slug = f"{slug}-{new_id()[:6]}"
     return slug
 
-async def _add_page_to_main_menu(page: dict):
-    """Ajoute une page publiée à la fin du menu principal si elle n'y figure pas déjà."""
+async def _add_page_to_menus(page: dict):
+    """Ajoute une page publiée à la fin du menu principal et du menu pied de page si elle n'y figure pas déjà."""
     url = f"/p/{page['slug']}"
-    menu = await db.menus.find_one({"location": "main"}, {"_id": 0})
-    items = (menu or {}).get("items") or []
-    if any(i.get("url") == url for i in items):
-        return
-    roots = [i.get("order", 0) for i in items if not i.get("parent_id")]
-    item = MenuItem(label=page["title"], url=url, order=(max(roots) + 1) if roots else 0).model_dump()
-    await db.menus.update_one(
-        {"location": "main"},
-        {"$push": {"items": item}, "$set": {"updated_at": now_iso()},
-         "$setOnInsert": {"id": new_id(), "name": "Menu principal"}},
-        upsert=True)
+    for location, name in (("main", "Menu principal"), ("footer", "Menu pied de page")):
+        menu = await db.menus.find_one({"location": location}, {"_id": 0})
+        items = (menu or {}).get("items") or []
+        if any(i.get("url") == url for i in items):
+            continue
+        roots = [i for i in items if not i.get("parent_id")]
+        column = None
+        if location == "footer":
+            # Colonne la moins remplie (les éléments sans colonne sont répartis moitié / moitié)
+            half = (len(roots) + 1) // 2
+            ordered = sorted(roots, key=lambda i: i.get("order", 0))
+            cols = [i.get("column") if i.get("column") in (1, 2) else (1 if k < half else 2)
+                    for k, i in enumerate(ordered)]
+            column = 2 if cols.count(2) < cols.count(1) else 1
+            roots = [i for i, c in zip(ordered, cols) if c == column]
+            if any(i.get("column") not in (1, 2) for i in ordered):
+                # Fige la répartition actuelle pour que l'ajout ne déplace pas les autres liens
+                fixed = {i["id"]: c for i, c in zip(ordered, cols)}
+                items = [{**i, "column": fixed.get(i["id"], i.get("column"))} for i in items]
+                await db.menus.update_one({"location": location}, {"$set": {"items": items}})
+        order = max([i.get("order", 0) for i in roots], default=-1) + 1
+        item = MenuItem(label=page["title"], url=url, order=order, column=column).model_dump()
+        await db.menus.update_one(
+            {"location": location},
+            {"$push": {"items": item}, "$set": {"updated_at": now_iso()},
+             "$setOnInsert": {"id": new_id(), "name": name}},
+            upsert=True)
 
 async def _remove_pages_from_menus(slugs: list):
     """Retire des menus les liens vers des pages supprimées (et rattache leurs sous-éléments à la racine)."""
@@ -1149,7 +1165,7 @@ async def create_page(payload: PageInput, user: dict = Depends(get_current_user)
     doc = page.model_dump()
     await db.pages.insert_one(doc)
     if page.status == "published":
-        await _add_page_to_main_menu(doc)
+        await _add_page_to_menus(doc)
     return page
 
 @api_router.put("/admin/pages/{page_id}", response_model=Page)
@@ -1177,7 +1193,7 @@ async def update_page(page_id: str, payload: PageInput, user: dict = Depends(get
             {}, {"$set": {"items.$[it].url": f"/p/{data['slug']}"}},
             array_filters=[{"it.url": f"/p/{existing.get('slug')}"}])
     if data["status"] == "published" and existing.get("status") != "published":
-        await _add_page_to_main_menu(res)
+        await _add_page_to_menus(res)
     return _clean_page(res)
 
 @api_router.delete("/admin/pages/{page_id}")
@@ -1203,7 +1219,7 @@ async def set_page_status(page_id: str, status: str, user: dict = Depends(get_cu
     if not res:
         raise HTTPException(status_code=404, detail="Page introuvable")
     if status == "published" and res.get("status") != "published":
-        await _add_page_to_main_menu(res)
+        await _add_page_to_menus(res)
     return _clean_page({**res, **updates})
 
 @api_router.post("/admin/pages/bulk-delete")
