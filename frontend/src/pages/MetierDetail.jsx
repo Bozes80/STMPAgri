@@ -5,24 +5,25 @@ import Reveal from "@/components/Reveal";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MotifDivider } from "@/components/SectionHeading";
-import { METIER_DETAILS, SERVICES } from "@/lib/constants";
+import { useMetiers } from "@/hooks/useMetiers";
+import MetierIcon from "@/components/MetierIcon";
 import { useCategories } from "@/hooks/useCategories";
 
 export default function MetierDetail() {
   const { key } = useParams();
-  const data = METIER_DETAILS[key];
+  const { items, fontStyle, isLoading } = useMetiers();
   const { categories } = useCategories();
+  const data = items.find((m) => m.key === key);
+  if (isLoading) return null;
   if (!data) return <Navigate to="/" replace />;
 
-  const service = SERVICES.find((s) => s.key === key);
-  const Icon = service?.icon || Package;
-  const others = SERVICES.filter((s) => s.key !== key);
-  const relatedCatLabel = data.relatedCategory
-    ? categories.find((c) => c.value === data.relatedCategory)?.name
+  const others = items.filter((s) => s.key !== key);
+  const relatedCatLabel = data.related_category
+    ? categories.find((c) => c.value === data.related_category)?.name
     : null;
 
   return (
-    <>
+    <div style={fontStyle} data-testid="metier-detail-page">
       <PageHero crumb={data.title} title={data.title} subtitle={data.tagline} image={data.image} />
 
       <section className="py-16">
@@ -31,11 +32,11 @@ export default function MetierDetail() {
             <Reveal>
               <div className="flex items-center gap-4 mb-6">
                 <div className="h-14 w-14 grid place-items-center rounded-xl bg-[#0E7A3A]/10 text-[#0E7A3A]">
-                  <Icon className="h-7 w-7" />
+                  <MetierIcon metier={data} />
                 </div>
                 <h2 className="font-heading text-2xl md:text-3xl font-semibold">{data.title}</h2>
               </div>
-              {data.intro.split("\n").filter(Boolean).map((p, i) => (
+              {(data.intro || "").split("\n").filter(Boolean).map((p, i) => (
                 <p key={i} className="mt-4 text-muted-foreground leading-relaxed">{p}</p>
               ))}
             </Reveal>
@@ -43,7 +44,7 @@ export default function MetierDetail() {
             <Reveal>
               <h3 className="mt-10 font-heading font-semibold text-lg">Nos prestations</h3>
               <ul className="mt-4 grid sm:grid-cols-2 gap-3">
-                {data.features.map((f) => (
+                {(data.features || []).map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-sm">
                     <CheckCircle2 className="h-5 w-5 text-[#7FAE3C] shrink-0 mt-0.5" />
                     <span className="text-foreground/85">{f}</span>
@@ -60,7 +61,7 @@ export default function MetierDetail() {
               </Button>
               {relatedCatLabel && (
                 <Button asChild size="lg" variant="outline" className="border-[#0E7A3A]/30 text-[#0E7A3A] hover:bg-[#0E7A3A]/5">
-                  <Link to={`/produits?cat=${data.relatedCategory}`} data-testid="metier-products-btn">
+                  <Link to={`/produits?cat=${data.related_category}`} data-testid="metier-products-btn">
                     <Package className="h-4 w-4 mr-2" /> Voir les {relatedCatLabel.toLowerCase()}
                   </Link>
                 </Button>
@@ -84,7 +85,7 @@ export default function MetierDetail() {
                       className="group flex items-center gap-3 rounded-lg p-3 hover:bg-[#0E7A3A]/5 transition-colors"
                     >
                       <div className="h-10 w-10 grid place-items-center rounded-lg bg-[#0E7A3A]/10 text-[#0E7A3A] shrink-0">
-                        <s.icon className="h-5 w-5" />
+                        <MetierIcon metier={s} className="h-5 w-5" />
                       </div>
                       <span className="flex-1 text-sm font-medium">{s.title}</span>
                       <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-[#0E7A3A] group-hover:translate-x-0.5 transition-all" />
@@ -116,6 +117,6 @@ export default function MetierDetail() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

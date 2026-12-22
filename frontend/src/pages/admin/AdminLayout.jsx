@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import {
   LayoutDashboard, Package, Tag, FileEdit, ListOrdered, Newspaper, Building2, ShieldCheck,
-  Handshake, Mail, FileText, Send, LogOut, ExternalLink, Menu, X, Images, Share2, Layers, Home, Palette, Wand2,
+  Handshake, Mail, FileText, Send, LogOut, ExternalLink, Menu, X, Images, Share2, Layers, Briefcase, Home, Palette, Wand2,
 } from "lucide-react";
 import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ const NAV = [
   { to: "/admin/theme", label: "Personnalisation visuelle", icon: Wand2 },
   { to: "/admin/pages", label: "Pages", icon: FileEdit },
   { to: "/admin/menus", label: "Menus", icon: ListOrdered },
+  { to: "/admin/metiers", label: "Nos métiers", icon: Briefcase },
   { to: "/admin/activites", label: "Activités", icon: Layers },
   { to: "/admin/medias", label: "Médiathèque", icon: Images },
   { to: "/admin/reseaux", label: "Réseaux sociaux", icon: Share2 },

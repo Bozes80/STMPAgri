@@ -11,7 +11,9 @@ import { SectionHeading, MotifDivider } from "@/components/SectionHeading";
 import ProductCard from "@/components/ProductCard";
 import ArticleCard from "@/components/ArticleCard";
 import api from "@/lib/api";
-import { SERVICES, WHY_US, IMAGES, COMPANY } from "@/lib/constants";
+import { WHY_US, IMAGES, COMPANY } from "@/lib/constants";
+import { useMetiers } from "@/hooks/useMetiers";
+import MetierIcon from "@/components/MetierIcon";
 import { resolveImageUrl } from "@/lib/media";
 import { useHome } from "@/hooks/useHome";
 import heroImg from "@/assets/hero.webp";
@@ -170,27 +172,28 @@ function About() {
 }
 
 function Metiers() {
+  const { settings, items, fontStyle } = useMetiers();
   return (
-    <section id="metiers" className="py-24 motif-plots">
+    <section id="metiers" className="py-24 motif-plots" style={fontStyle} data-testid="home-metiers-section">
       <div className="container-stmp">
         <Reveal>
           <SectionHeading
             align="center"
-            eyebrow="Nos métiers"
-            title="Une expertise multisectorielle au service de vos ambitions"
-            subtitle="De l'approvisionnement agricole au commerce international, STMP Agri couvre l'ensemble de la chaîne de valeur."
+            eyebrow={settings.eyebrow}
+            title={settings.title}
+            subtitle={settings.subtitle}
           />
         </Reveal>
 
         <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((s, i) => (
+          {items.map((s, i) => (
             <Reveal key={s.key} delay={i * 0.05}>
               <Link to={`/metiers/${s.key}`} data-testid={`service-card-${s.key}`} className="block h-full">
                 <Card
                   className="group h-full p-8 border-border rounded-xl bg-card transition-all duration-300 hover:-translate-y-1 hover:border-[#0E7A3A]/40 hover:shadow-lg"
                 >
                   <div className="h-14 w-14 grid place-items-center rounded-xl bg-[#0E7A3A]/10 text-[#0E7A3A] transition-colors group-hover:bg-[#0E7A3A] group-hover:text-white">
-                    <s.icon className="h-7 w-7" />
+                    <MetierIcon metier={s} />
                   </div>
                   <h3 className="mt-6 font-heading font-semibold text-xl">{s.title}</h3>
                   <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{s.text}</p>

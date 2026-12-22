@@ -42,6 +42,7 @@ import AdminMenus from "@/pages/admin/AdminMenus";
 import AdminMedia from "@/pages/admin/AdminMedia";
 import AdminSocials from "@/pages/admin/AdminSocials";
 import AdminActivities from "@/pages/admin/AdminActivities";
+import AdminMetiers from "@/pages/admin/AdminMetiers";
 import AdminHome from "@/pages/admin/AdminHome";
 import AdminAppearance from "@/pages/admin/AdminAppearance";
 import AdminTheme from "@/pages/admin/AdminTheme";
@@ -90,6 +91,7 @@ function App() {
                 <Route path="menus" element={<AdminMenus />} />
                 <Route path="medias" element={<AdminMedia />} />
                 <Route path="reseaux" element={<AdminSocials />} />
+                <Route path="metiers" element={<AdminMetiers />} />
                 <Route path="activites" element={<AdminActivities />} />
                 <Route path="activites/nouveau" element={<ActivityEditor />} />
                 <Route path="activites/:id" element={<ActivityEditor />} />

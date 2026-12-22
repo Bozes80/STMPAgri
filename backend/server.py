@@ -311,6 +311,24 @@ class CertificationInput(BaseModel):
     pdf_url: Optional[str] = None
     order: int = 0
 
+class MetierInput(BaseModel):
+    title: str
+    key: str = ""               # slug d'URL (/metiers/<key>), généré depuis le titre si vide
+    text: str = ""              # texte court de la carte (page d'accueil)
+    tagline: str = ""           # sous-titre de la page détail
+    intro: str = ""             # présentation (un paragraphe par ligne)
+    features: List[str] = []    # prestations
+    image: str = ""             # image d'en-tête de la page détail
+    icon: str = ""              # image d'icône (optionnelle)
+    related_category: str = ""  # slug d'une catégorie de produits liée
+    order: int = 0
+
+class Metier(MetierInput):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    is_active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
 class ContactInput(BaseModel):
     name: str
     email: EmailStr
@@ -989,6 +1007,7 @@ HIDEABLE = {
     "categories": [("order", 1), ("name", 1)],
     "partners": [("order", 1)],
     "realisations": [("order", 1)],
+    "metiers": [("order", 1)],
 }
 
 def _register_hideable(collection: str, sort: list):
@@ -1033,6 +1052,84 @@ async def update_product(product_id: str, payload: ProductInput, user: dict = De
 async def delete_product(product_id: str, user: dict = Depends(get_current_user)):
     await db.products.delete_one({"id": product_id})
     return {"message": "Produit supprimé"}
+
+# ------------------------------------------------------------------ Nos métiers
+DEFAULT_METIERS_SETTINGS = {
+    "eyebrow": "Nos métiers",
+    "title": "Une expertise multisectorielle au service de vos ambitions",
+    "subtitle": "De l'approvisionnement agricole au commerce international, STMP Agri couvre l'ensemble de la chaîne de valeur.",
+    "font_headings": "",   # vide = police des titres du site
+    "font_body": "",       # vide = police du corps de texte du site
+}
+
+async def _metiers_settings() -> dict:
+    doc = await db.metiers_settings.find_one({"_id": "singleton"}, {"_id": 0}) or {}
+    st = {**DEFAULT_METIERS_SETTINGS, **{k: v for k, v in doc.items() if k in DEFAULT_METIERS_SETTINGS}}
+    fonts = {st["font_headings"], st["font_body"]}
+    return {**st, "font_weights": {f: _FONT_WEIGHTS[f] for f in fonts if f in _FONT_WEIGHTS}}
+
+@api_router.get("/metiers")
+async def list_metiers():
+    items = await db.metiers.find(VISIBLE, {"_id": 0}).sort("order", 1).to_list(200)
+    return {"settings": await _metiers_settings(), "items": items}
+
+@api_router.get("/metiers/{key}")
+async def get_metier(key: str):
+    doc = await db.metiers.find_one({"key": key, **VISIBLE}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Métier introuvable")
+    return doc
+
+@api_router.patch("/admin/metiers-settings")
+async def update_metiers_settings(body: dict, user: dict = Depends(get_current_user)):
+    updates = {}
+    for k in ("eyebrow", "title", "subtitle"):
+        if k in body:
+            updates[k] = str(body[k] or "").strip()
+    for k in ("font_headings", "font_body"):
+        if k in body:
+            v = str(body[k] or "")
+            if v and v not in _FONT_WEIGHTS:
+                raise HTTPException(status_code=400, detail=f"Police non autorisée : {v}")
+            updates[k] = v
+    if updates:
+        await db.metiers_settings.update_one({"_id": "singleton"}, {"$set": updates}, upsert=True)
+    return await _metiers_settings()
+
+async def _metier_key(raw: str, ignore_id: Optional[str] = None) -> str:
+    key = slugify(raw or "")
+    if not key:
+        raise HTTPException(status_code=400, detail="Titre ou identifiant invalide.")
+    q: dict = {"key": key}
+    if ignore_id:
+        q["id"] = {"$ne": ignore_id}
+    if await db.metiers.find_one(q):
+        raise HTTPException(status_code=409, detail=f"Un métier avec l'identifiant « {key} » existe déjà.")
+    return key
+
+@api_router.post("/admin/metiers", response_model=Metier)
+async def create_metier(payload: MetierInput, user: dict = Depends(get_current_user)):
+    data = payload.model_dump()
+    data["key"] = await _metier_key(data["key"] or data["title"])
+    data["related_category"] = "" if data["related_category"] == "none" else data["related_category"]
+    item = Metier(**data)
+    await db.metiers.insert_one(item.model_dump())
+    return item
+
+@api_router.put("/admin/metiers/{item_id}", response_model=Metier)
+async def update_metier(item_id: str, payload: MetierInput, user: dict = Depends(get_current_user)):
+    data = payload.model_dump()
+    data["key"] = await _metier_key(data["key"] or data["title"], ignore_id=item_id)
+    data["related_category"] = "" if data["related_category"] == "none" else data["related_category"]
+    res = await db.metiers.find_one_and_update({"id": item_id}, {"$set": data}, return_document=True)
+    if not res:
+        raise HTTPException(status_code=404, detail="Métier introuvable")
+    return clean(res)
+
+@api_router.delete("/admin/metiers/{item_id}")
+async def delete_metier(item_id: str, user: dict = Depends(get_current_user)):
+    await db.metiers.delete_one({"id": item_id})
+    return {"message": "Métier supprimé"}
 
 # ------------------------------------------------------------------ Admin - Categories
 def _normalize_cat_value(value: str) -> str:
@@ -1707,7 +1804,9 @@ async def seed_admin():
 
 async def seed_content():
     from seed_data import (SEED_PRODUCTS, SEED_ARTICLES, SEED_REALISATIONS,
-                           SEED_PARTNERS, SEED_CERTIFICATIONS, SEED_STATS)
+                           SEED_PARTNERS, SEED_CERTIFICATIONS, SEED_STATS, SEED_METIERS)
+    if await db.metiers.count_documents({}) == 0:
+        await db.metiers.insert_many([Metier(**m).model_dump() for m in SEED_METIERS])
     if await db.products.count_documents({}) == 0:
         await db.products.insert_many([Product(**p).model_dump() for p in SEED_PRODUCTS])
     if await db.categories.count_documents({}) == 0:

@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { MapPin, Phone, Smartphone, Mail, Clock } from "lucide-react";
 import Logo from "@/components/Logo";
 import Newsletter from "@/components/Newsletter";
-import { COMPANY, SERVICES } from "@/lib/constants";
+import { COMPANY } from "@/lib/constants";
+import { useMetiers } from "@/hooks/useMetiers";
 import { useMenu } from "@/hooks/useMenu";
 import { useSocials } from "@/hooks/useSocials";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -12,6 +13,7 @@ import { splitFooterColumns } from "@/lib/footerColumns";
 export default function Footer() {
   const { items: footerItems } = useMenu("footer");
   const { socials } = useSocials();
+  const { items: metiers } = useMetiers();
   const { settings } = useSiteSettings();
   const f = settings?.footer || {};
   const bgColor = f.background_color || "#111C15";
@@ -85,7 +87,7 @@ export default function Footer() {
         <div>
           <h4 className="font-heading font-semibold text-white mb-5">Nos métiers</h4>
           <ul className="space-y-3 text-sm">
-            {SERVICES.map((s) => (
+            {metiers.map((s) => (
               <li key={s.key}>
                 <Link to={`/metiers/${s.key}`} className="text-white/70 hover:text-[#A8D45A] transition-colors">
                   {s.title}
