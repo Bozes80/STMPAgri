@@ -17,6 +17,7 @@ import logging
 import bcrypt
 import jwt
 import re
+import json
 
 import email_service
 import storage_service
@@ -581,9 +582,21 @@ DEFAULT_SETTINGS = {
         "font_menu": "Manrope",
         "font_headings": "Outfit",
         "font_body": "Manrope",
+        "font_footer": "",   # vide = le pied de page garde les polices du site
     },
 }
-_ALLOWED_FONTS = {"Outfit", "Manrope", "Inter", "Playfair Display", "Space Grotesk", "DM Sans", "Fraunces"}
+# Catalogue Google Fonts (alphabet latin) : [{name, category, weights}], trié par popularité
+_FONT_CATALOG = json.loads((Path(__file__).parent / "google_fonts.json").read_text(encoding="utf-8"))
+_FONT_WEIGHTS = {f["name"]: f["weights"] for f in _FONT_CATALOG}
+
+def _theme_with_weights(theme: dict) -> dict:
+    """Ajoute les graisses disponibles des polices choisies (pour charger Google Fonts côté site)."""
+    fonts = {theme.get(k) for k in ("font_menu", "font_headings", "font_body", "font_footer")}
+    return {**theme, "font_weights": {f: _FONT_WEIGHTS[f] for f in fonts if f in _FONT_WEIGHTS}}
+
+@api_router.get("/fonts")
+async def list_fonts():
+    return _FONT_CATALOG
 
 def _color_valid(c: str) -> bool:
     if not c:
@@ -594,11 +607,11 @@ def _color_valid(c: str) -> bool:
 async def get_site_settings_public():
     doc = await db.site_settings.find_one({"_id": "singleton"}, {"_id": 0})
     if not doc:
-        return DEFAULT_SETTINGS
+        return {**DEFAULT_SETTINGS, "theme": _theme_with_weights(DEFAULT_SETTINGS["theme"])}
     return {
         "header": {**DEFAULT_SETTINGS["header"], **(doc.get("header") or {})},
         "footer": {**DEFAULT_SETTINGS["footer"], **(doc.get("footer") or {})},
-        "theme":  {**DEFAULT_SETTINGS["theme"],  **(doc.get("theme")  or {})},
+        "theme":  _theme_with_weights({**DEFAULT_SETTINGS["theme"],  **(doc.get("theme")  or {})}),
     }
 
 @api_router.patch("/admin/site-settings")
@@ -633,16 +646,17 @@ async def update_site_settings(body: dict, user: dict = Depends(get_current_user
                 if not _color_valid(v):
                     raise HTTPException(status_code=400, detail=f"Couleur invalide : {v}")
                 merged["theme"][k] = v or DEFAULT_SETTINGS["theme"][k]
-        for k in ("font_menu", "font_headings", "font_body"):
+        for k in ("font_menu", "font_headings", "font_body", "font_footer"):
             if k in body["theme"]:
                 v = str(body["theme"][k] or "")
-                if v and v not in _ALLOWED_FONTS:
+                if v and v not in _FONT_WEIGHTS:
                     raise HTTPException(status_code=400, detail=f"Police non autorisée : {v}")
                 merged["theme"][k] = v or DEFAULT_SETTINGS["theme"][k]
+    merged["theme"].pop("font_weights", None)
     merged["updated_at"] = now_iso()
     await db.site_settings.update_one({"_id": "singleton"}, {"$set": merged}, upsert=True)
     merged.pop("_id", None)
-    return merged
+    return {**merged, "theme": _theme_with_weights(merged["theme"])}
 
 # ------------------------------------------------------------------ Public submissions
 @api_router.post("/contact")

@@ -178,3 +178,9 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - Changement de slug : le lien du menu suit. Suppression de page : lien retiré des menus. Page non publiée : lien masqué côté public (`GET /api/menus/{location}`), conservé dans l'admin.
 - « À propos de STMP Agri » et « Café » ajoutées au menu principal.
 - Header : 7 rubriques maximum en ligne, les suivantes dans le menu « Plus ».
+
+## Décembre 2026 — Typographie : police du pied de page + catalogue Google Fonts complet
+- `theme.font_footer` (vide = polices du site) ; appliquée à tout le pied de page via `--font-footer` / `data-footer-font`.
+- Catalogue `backend/google_fonts.json` (1827 polices Google à alphabet latin, hors polices d'icônes/emoji), `GET /api/fonts`. Validation backend sur ce catalogue ; `site-settings.theme.font_weights` fournit les graisses à charger.
+- Admin : `FontPicker` (recherche, 60 résultats affichés, aperçu) pour menu, titres, corps, pied de page.
+- Vérifié : les 1827 URL Google Fonts répondent 200 ; police du pied de page testée en UI puis remise par défaut ; pytest 158 OK.

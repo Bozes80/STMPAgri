@@ -24,6 +24,10 @@ body {
 /* Header + Nav utilisent la police menu */
 [data-testid="site-header"], [data-testid="site-header"] a, [data-testid="site-header"] button { font-family: var(--font-menu); }
 
+/* Police du pied de page (uniquement si une police dédiée est choisie) */
+:root[data-footer-font] [data-testid="site-footer"],
+:root[data-footer-font] [data-testid="site-footer"] * { font-family: var(--font-footer) !important; }
+
 /* Overrides ciblés pour appliquer les couleurs custom aux classes Tailwind arbitraires */
 .bg-\[\#0E7A3A\] { background-color: var(--stmp-primary) !important; }
 .hover\:bg-\[\#0b632f\]:hover { background-color: var(--stmp-primary) !important; filter: brightness(0.9); }

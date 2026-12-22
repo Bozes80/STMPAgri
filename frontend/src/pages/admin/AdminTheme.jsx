@@ -7,9 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import FontPicker from "@/components/admin/FontPicker";
 import api, { formatApiError } from "@/lib/api";
 
 const DEFAULT_THEME = {
@@ -19,17 +17,8 @@ const DEFAULT_THEME = {
   font_menu: "Manrope",
   font_headings: "Outfit",
   font_body: "Manrope",
+  font_footer: "",
 };
-
-const FONT_OPTIONS = [
-  { value: "Outfit",            hint: "Moderne, géométrique — parfait pour les titres" },
-  { value: "Manrope",           hint: "Sans-serif lisible — idéal pour le corps" },
-  { value: "Inter",             hint: "Classique tech — polyvalent" },
-  { value: "Playfair Display",  hint: "Serif éditorial — élégant pour les titres" },
-  { value: "Space Grotesk",     hint: "Grotesque contemporain" },
-  { value: "DM Sans",           hint: "Neutre & minimaliste" },
-  { value: "Fraunces",          hint: "Serif expressif — pour un ton chaleureux" },
-];
 
 function ColorField({ label, value, onChange, testid, description }) {
   return (
@@ -54,40 +43,17 @@ function ColorField({ label, value, onChange, testid, description }) {
   );
 }
 
-function FontField({ label, value, onChange, testid, description }) {
-  return (
-    <div>
-      <Label>{label}</Label>
-      {description && <p className="text-[11px] text-muted-foreground mb-1.5">{description}</p>}
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger data-testid={testid}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {FONT_OPTIONS.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              <span style={{ fontFamily: `"${o.value}", system-ui, sans-serif` }} className="font-medium">{o.value}</span>
-              <span className="text-muted-foreground ml-2 text-xs">— {o.hint}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div
-        className="mt-2 p-3 rounded-md border border-border bg-muted/30 text-sm"
-        style={{ fontFamily: `"${value}", system-ui, sans-serif` }}
-        data-testid={`${testid}-preview`}
-      >
-        Aperçu : STMP Agri — Nourrir nos terres, ensemble.
-      </div>
-    </div>
-  );
-}
-
 export default function AdminTheme() {
   const qc = useQueryClient();
   const [theme, setTheme] = useState(DEFAULT_THEME);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+
+  const { data: fonts = [] } = useQuery({
+    queryKey: ["font-catalog"],
+    queryFn: async () => (await api.get("/fonts")).data,
+    staleTime: Infinity,
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-site-settings"],
@@ -193,29 +159,37 @@ export default function AdminTheme() {
           <Type className="h-5 w-5 text-[#0E7A3A]" /> Typographie
         </h2>
         <p className="text-xs text-muted-foreground mb-4">
-          Sélectionnez une police pour chaque zone parmi une bibliothèque professionnelle (chargée automatiquement depuis Google Fonts).
+          Choisissez une police pour chaque zone parmi les {fonts.length || "…"} polices Google Fonts disponibles (recherche par nom).
         </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <FontField
+        <div className="grid gap-4 md:grid-cols-2">
+          <FontPicker fonts={fonts}
             label="Police du menu"
             description="Barre de navigation, liens header"
             value={theme.font_menu}
             onChange={(v) => setTheme({ ...theme, font_menu: v })}
             testid="admin-theme-font-menu"
           />
-          <FontField
+          <FontPicker fonts={fonts}
             label="Police des titres"
             description="H1, H2, H3, éléments phares"
             value={theme.font_headings}
             onChange={(v) => setTheme({ ...theme, font_headings: v })}
             testid="admin-theme-font-headings"
           />
-          <FontField
+          <FontPicker fonts={fonts}
             label="Police du corps de texte"
             description="Paragraphes, descriptions, boutons"
             value={theme.font_body}
             onChange={(v) => setTheme({ ...theme, font_body: v })}
             testid="admin-theme-font-body"
+          />
+          <FontPicker fonts={fonts}
+            label="Police du pied de page"
+            description="Tous les textes du pied de page"
+            value={theme.font_footer}
+            onChange={(v) => setTheme({ ...theme, font_footer: v })}
+            testid="admin-theme-font-footer"
+            allowDefault
           />
         </div>
       </Card>
