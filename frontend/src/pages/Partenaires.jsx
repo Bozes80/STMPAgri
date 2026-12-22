@@ -12,7 +12,9 @@ function LogoTrack({ items }) {
   const doubled = [...items, ...items];
   return (
     <div className="relative overflow-hidden py-4">
-      <div className="flex w-max animate-marquee gap-5">
+      {/* Durée proportionnelle au nombre de partenaires pour garder une vitesse constante */}
+      <div className="flex w-max animate-marquee gap-5" style={{ animationDuration: `${Math.max(items.length, 5) * 6.4}s` }}
+        data-testid="partners-carousel-track">
         {doubled.map((p, i) => (
           <div
             key={i}
@@ -57,8 +59,6 @@ export default function Partenaires() {
     { icon: Network, value: "Intl.", suffix: "", label: "Réseau international" },
   ];
 
-  const half = Math.ceil(partners.length / 2);
-
   return (
     <>
       <PageHero
@@ -96,9 +96,8 @@ export default function Partenaires() {
             <Loader2 className="h-8 w-8 animate-spin text-[#0E7A3A]" />
           </div>
         ) : (
-          <div className="mt-10 space-y-3">
-            <LogoTrack items={partners.slice(0, half)} />
-            <LogoTrack items={partners.slice(half)} />
+          <div className="mt-10" data-testid="partners-carousel">
+            <LogoTrack items={partners} />
           </div>
         )}
       </section>
