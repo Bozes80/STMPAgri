@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only testing of new 'Nos métiers' admin page (/admin/metiers) plus regressions for eye-toggle on Products/Categories/Partners/Realisations, Footer menu 2-columns display, Theme font pickers, and public smoke. All 9 review scenarios passed. Every value changed on the server was explicitly reverted; no TEST data left behind.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Minor console warning on home page: 'empty string passed to the src attribute' when some service cards render without an icon image — harmless but worth guarding with `src={icon || undefined}` in MetierIcon/Home card."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% (9/9 scenarios)"},
+  "test_credentials": "admin@stmpagri.ci / StmpAgri2025!",
+  "seed_data_creation": "Created a single TEST_METIER_NEW during test 5 (key test-metier-new) → verified on home card, /metiers/test-metier-new, verified hide (home card removed, detail route redirects to /), then DELETED. Final /api/metiers shows 6 items (original count).",
+  "data_changes_and_restoration": {
+    "metiers_settings": "Temporarily changed title → 'TEST_TITRE_METIERS' and subtitle → 'TEST_INTRO_METIERS'; restored to original values ('Une expertise multisectorielle…' / 'De l'approvisionnement agricole…'). Verified via GET /api/metiers.",
+    "metiers_font_headings": "Temporarily set to 'Lobster', verified on home h2 (Lobster applied) and hero h1 (still Outfit) and /metiers/intrants h1 (Lobster applied); restored to '' (Par défaut). Verified via GET /api/metiers → font_headings:''.",
+    "metier_intrants": "Tagline changed to 'TEST_TAGLINE_INTRANTS'; added feature line 'TEST_PRESTATION'; verified on /metiers/intrants; restored to original tagline 'Des intrants certifiés pour des rendements durables.' and original 5-line features list.",
+    "visibility_toggles": "Toggled once hide/show for first row of Categories (7), Realisations (6), Products (26), Partners (10) — final state matches initial visible state for each (badge count pre==post).",
+    "footer_menu_editor": "Viewed /admin/menus → Menu pied de page tab; confirmed 2 columns and 7 items in col1, move/toggle buttons present. NO save button clicked — page reloaded to discard.",
+    "theme_fonts": "Opened pickers and searched 'playfair' → playfair-display option found; opened footer picker → 'Par défaut' option present. NO theme change saved."
+  },
+  "scenarios_verified": [
+    "Sidebar 'Nos métiers' link present and /admin/metiers renders [data-testid=admin-metiers-page] with settings card + 6 rows (import-export, intrants, phyto, transport, agro, commerce).",
+    "Settings save updates home [data-testid=home-metiers-section] title+intro text (verified both strings present); original texts restored.",
+    "font_headings=Lobster: metiers h2 computed font-family starts with 'Lobster', hero h1 is 'Outfit' (not Lobster); /metiers/intrants h1 computed font-family starts with 'Lobster'. Default restored via admin-metiers-font-headings-option-default.",
+    "Edit intrants: tagline and features updated → shown on /metiers/intrants; footer 'Nos métiers' list still contains 'Intrants agricoles'. Original values restored.",
+    "Create métier with only title 'TEST_METIER_NEW' → generated key 'test-metier-new', home service-card-test-metier-new visible, /metiers/test-metier-new renders. Hide via eye → hidden badge shown, home card removed, /metiers/test-metier-new redirects to '/'. Delete removes row.",
+    "Regression visibility toggle works for /admin/produits (admin-products), /admin/categories (admin-categories), /admin/partenaires (admin-partners), /admin/realisations (admin-realisations) — hidden badge appears after click, disappears after second click.",
+    "Regression /admin/menus 'Menu pied de page': two columns (menu-footer-column-1, menu-footer-column-2) with move + toggle buttons.",
+    "Regression /admin/theme: font pickers menu/headings/body/footer present; search 'playfair' narrows to Playfair Display option; footer picker exposes a 'Par défaut' option. No save triggered.",
+    "Public smoke: / , /metiers/import-export, /produits, /partenaires, /realisations render with 0 JS errors; header 'Plus' dropdown opens (shows Partenaires/Certifications/RSE); footer has 2 nav columns and the 'Nos métiers' label is present."
+  ],
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": false,
+  "retest_needed": false,
+  "context_for_next_testing_agent": "Admin table testids for Products/Partners pages use ENGLISH slugs 'admin-products' / 'admin-partners' even though the URL/sidebar label is French (/admin/produits, /admin/partenaires). Categories & Realisations use French prefixes (admin-categories, admin-realisations). Font picker option testids are 'admin-metiers-font-headings-option-<name-lowercased-dashed>' and 'admin-metiers-font-headings-option-default' for the default entry. Default settings for Nos métiers: eyebrow='Nos métiers', title='Une expertise multisectorielle au service de vos ambitions', subtitle=\"De l'approvisionnement agricole au commerce international, STMP Agri couvre l'ensemble de la chaîne de valeur.\", font_headings='', font_body=''."
+}

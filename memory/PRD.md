@@ -184,3 +184,10 @@ commerce général. Slogan : « Nourrir nos terres pour nourrir l'Afrique ».
 - Catalogue `backend/google_fonts.json` (1827 polices Google à alphabet latin, hors polices d'icônes/emoji), `GET /api/fonts`. Validation backend sur ce catalogue ; `site-settings.theme.font_weights` fournit les graisses à charger.
 - Admin : `FontPicker` (recherche, 60 résultats affichés, aperçu) pour menu, titres, corps, pied de page.
 - Vérifié : les 1827 URL Google Fonts répondent 200 ; police du pied de page testée en UI puis remise par défaut ; pytest 158 OK.
+
+## Décembre 2026 — Administration « Nos métiers »
+- Collection `metiers` (key, title, text, tagline, intro, features, image, icon, related_category, order, is_active) + `metiers_settings` (eyebrow, title, subtitle, font_headings, font_body). Seed : `SEED_METIERS` dans `seed_data.py`.
+- API : `GET /api/metiers` ({settings, items}), `GET /api/metiers/{key}`, `PATCH /api/admin/metiers-settings`, `POST/PUT/DELETE /api/admin/metiers`, liste admin + visibilité via `_register_hideable`.
+- Admin `/admin/metiers` : carte « Titre, textes et polices » + CRUD (masquer, modifier, supprimer, ajouter).
+- Public : section métiers de l'accueil, pied de page et `/metiers/:key` lisent l'API (`useMetiers`, `MetierIcon`) ; `SERVICES` / `METIER_DETAILS` de constants.js ne sont plus utilisés.
+- Tests : `backend/tests/test_metiers_visibility.py` (métiers, visibilité, pages dans menus) — 169 passed ; frontend `test_reports/iteration_12.json` 9/9.
